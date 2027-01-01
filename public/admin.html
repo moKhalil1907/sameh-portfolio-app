@@ -69,7 +69,7 @@ function editor(){
   <h2>التواصل والـCV</h2><div class="card"><div class="grid">
     ${F('واتساب (أرقام بس بكود الدولة)','contact.whatsapp',ct.whatsapp)}${F('رقم الهاتف','contact.phone',ct.phone)}
     ${F('الإيميل','contact.email',ct.email)}${F('فيسبوك','contact.facebook',ct.facebook)}
-    ${F('LinkedIn','contact.linkedin',ct.linkedin)}${imgField('ملف الـCV (PDF)','contact.cvUrl',ct.cvUrl)}
+    ${F('LinkedIn','contact.linkedin',ct.linkedin)}${F('تيك توك','contact.tiktok',ct.tiktok||'')}${imgField('ملف الـCV (PDF)','contact.cvUrl',ct.cvUrl)}
   </div></div>
   <h2>التعليم والمهارات</h2><div class="card">
     ${F('التعليم واللغات عربي','educationAr',C.educationAr,1)}${F('التعليم واللغات إنجليزي','educationEn',C.educationEn,1)}

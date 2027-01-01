@@ -66,8 +66,8 @@ footer{text-align:center;color:var(--muted);padding:28px;font-weight:600;font-si
 <footer id="foot"></footer><div class="lightbox" id="lb"><img alt=""></div>
 <script>
 let C=null,L=localStorage.getItem('lang')||'ar';
-const T={ar:{honors:'تكريمات وإنجازات',work:'أماكن اشتغلت فيها',about:'عنّي',kickerAbout:'نبذة مهنية',skills:'مجالات الخبرة',gallery:'من شغلي',videos:'شوفني وأنا بشتغل',contact:'تواصل معي',wa:'واتساب',call:'اتصال',email:'البريد',fb:'فيسبوك',cv:'تحميل السيرة الذاتية',heroCap:'بطولة دانكن العالمية للباريستا',contactP:'للتواصل بخصوص فرص عمل أو تعاون، تقدر توصل لسامح من أي وسيلة من دول.',nav:['عنّي','الإنجازات','التكريمات','الخبرة','مجالات الخبرة','من شغلي','فيديوهات','تواصل']},
-en:{honors:'Honors & Awards',work:"Where I've Worked",about:'About Me',kickerAbout:'Professional Summary',skills:'Core Expertise',gallery:'Signature Drinks',videos:'Watch Me Work',contact:'Contact Me',wa:'WhatsApp',call:'Call',email:'Email',fb:'Facebook',cv:'Download CV',heroCap:"Dunkin' International Barista Championship",contactP:'For job opportunities or collaboration, reach Sameh through any of these channels.',nav:['About','Achievements','Honors','Experience','Expertise','My Work','Videos','Contact']}};
+const T={ar:{honors:'تكريمات وإنجازات',work:'أماكن اشتغلت فيها',about:'عنّي',kickerAbout:'نبذة مهنية',skills:'مجالات الخبرة',gallery:'من شغلي',videos:'شوفني وأنا بشتغل',contact:'تواصل معي',wa:'واتساب',call:'اتصال',email:'البريد',fb:'فيسبوك',tt:'تيك توك',cv:'تحميل السيرة الذاتية',heroCap:'بطولة دانكن العالمية للباريستا',contactP:'للتواصل بخصوص فرص عمل أو تعاون، تقدر توصل لسامح من أي وسيلة من دول.',nav:['عنّي','الإنجازات','التكريمات','الخبرة','مجالات الخبرة','من شغلي','فيديوهات','تواصل']},
+en:{honors:'Honors & Awards',work:"Where I've Worked",about:'About Me',kickerAbout:'Professional Summary',skills:'Core Expertise',gallery:'Signature Drinks',videos:'Watch Me Work',contact:'Contact Me',wa:'WhatsApp',call:'Call',email:'Email',fb:'Facebook',tt:'TikTok',cv:'Download CV',heroCap:"Dunkin' International Barista Championship",contactP:'For job opportunities or collaboration, reach Sameh through any of these channels.',nav:['About','Achievements','Honors','Experience','Expertise','My Work','Videos','Contact']}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f=(o,k)=>o[k+(L==='ar'?'Ar':'En')]??o[k+'Ar']??'';
 function render(){
@@ -112,6 +112,7 @@ function render(){
     <a class="btn btn-ghost" href="mailto:${esc(ct.email)}">${t.email}</a>
     ${ct.facebook?`<a class="btn btn-ghost" target="_blank" href="${esc(ct.facebook)}">${t.fb}</a>`:''}
     ${ct.linkedin?`<a class="btn btn-ghost" target="_blank" href="${esc(ct.linkedin)}">LinkedIn</a>`:''}
+    <a class="btn btn-ghost" target="_blank" href="${esc(ct.tiktok||'https://www.tiktok.com/@sameh.m.khalil')}">${t.tt}</a>
     <a class="btn btn-ghost" href="${esc(ct.cvUrl)}" download>${t.cv}</a>
     <p dir="ltr">${esc(ct.email)} · ${esc(ct.phone)}</p></div></div></section>`;
   foot.textContent='© '+new Date().getFullYear()+' '+f(p,'name');
