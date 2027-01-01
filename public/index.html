@@ -11,6 +11,20 @@ header{position:sticky;top:0;z-index:20;background:rgba(43,22,8,.96);color:#fff;
 .nav{display:flex;align-items:center;gap:18px;padding:12px 0;flex-wrap:wrap}.brand{font-weight:900;font-size:19px;line-height:1.25}.brand small{display:block;font-weight:600;color:#e8cfae;font-size:12px}
 .nav nav{display:flex;gap:16px;flex-wrap:wrap;margin-inline-start:auto}.nav nav a{text-decoration:none;font-weight:700;font-size:14px;opacity:.92}
 .lang{background:transparent;border:1.5px solid #e8cfae;color:#fff;border-radius:999px;padding:5px 16px;font-family:inherit;font-weight:800;cursor:pointer}
+.menuBtn{background:transparent;border:1.5px solid #e8cfae;color:#fff;border-radius:12px;width:42px;height:42px;font-size:24px;line-height:1;cursor:pointer;font-family:inherit}
+.overlay{position:fixed;inset:0;background:rgba(20,10,2,.55);opacity:0;pointer-events:none;transition:.3s;z-index:40}
+.overlay.open{opacity:1;pointer-events:auto}
+.sidebar{position:fixed;top:0;inset-inline-start:0;height:100dvh;width:min(320px,85vw);background:var(--brown);color:#fff;z-index:45;transform:translateX(105%);transition:transform .35s ease;padding:24px 22px;overflow-y:auto;box-shadow:0 0 60px rgba(0,0,0,.4)}
+[dir=ltr] .sidebar{transform:translateX(-105%)}
+.sidebar.open{transform:translateX(0)!important}
+.sidebar .close{background:transparent;border:1.5px solid #e8cfae;color:#fff;border-radius:10px;width:38px;height:38px;font-size:18px;cursor:pointer}
+.sidebar h3{margin:18px 0 2px;font-size:20px}.sidebar .sub{color:#e8cfae;font-size:13px;font-weight:700;margin-bottom:20px}
+.sidebar nav{display:flex;flex-direction:column;gap:6px}
+.sidebar nav a{text-decoration:none;font-weight:800;padding:13px 16px;border-radius:14px;background:rgba(255,255,255,.06)}
+.sidebar nav a:hover,.sidebar nav a:active{background:var(--caramel)}
+.sidebar .side-cta{display:flex;flex-direction:column;gap:10px;margin-top:22px}
+.sidebar .side-cta a{text-align:center;text-decoration:none;font-weight:900;padding:13px;border-radius:14px}
+html{scroll-behavior:smooth}section{scroll-margin-top:80px}
 .hero{background:linear-gradient(135deg,var(--brown),var(--brown2) 60%,#5a3312);color:#fff;padding:56px 0 64px}
 .hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:44px;align-items:center}
 .badge{display:inline-block;background:rgba(243,156,60,.16);border:1px solid var(--caramel2);color:#ffd9ab;padding:6px 14px;border-radius:999px;font-weight:800;font-size:13px}
@@ -42,8 +56,12 @@ footer{text-align:center;color:var(--muted);padding:28px;font-weight:600;font-si
 @media(max-width:860px){.hero-grid,.about{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr 1fr}.honors{grid-template-columns:1fr}.gallery{grid-template-columns:repeat(3,1fr)}.videos{grid-template-columns:1fr}.nav nav{display:none}}
 @media(max-width:540px){.cards{grid-template-columns:1fr}.gallery{grid-template-columns:repeat(2,1fr)}.honor{grid-template-columns:110px 1fr}.contact{padding:28px 18px}}
 </style></head><body>
-<header><div class="wrap nav"><div class="brand"><span id="brandName"></span><small id="brandTitle"></small></div>
+<header><div class="wrap nav"><button class="menuBtn" id="menuBtn" aria-label="القائمة">⋮</button><div class="brand"><span id="brandName"></span><small id="brandTitle"></small></div>
 <nav id="nav"></nav><button class="lang" id="langBtn">EN</button></div></header>
+<div class="overlay" id="overlay"></div>
+<aside class="sidebar" id="sidebar"><button class="close" id="closeBtn" aria-label="إغلاق">✕</button>
+<h3 id="sideName"></h3><div class="sub" id="sideTitle"></div>
+<nav id="sideNav"></nav><div class="side-cta" id="sideCta"></div></aside>
 <main id="app"><div class="wrap" style="padding:80px 20px;text-align:center;font-weight:800">جارٍ التحميل…</div></main>
 <footer id="foot"></footer><div class="lightbox" id="lb"><img alt=""></div>
 <script>
@@ -60,6 +78,10 @@ function render(){
   langBtn.textContent=L==='ar'?'EN':'عربي';
   const ids=['about','stats','honors','work','skills','gallery','videos','contact'];
   nav.innerHTML=t.nav.map((n,i)=>`<a href="#${ids[i]}">${n}</a>`).join('');
+  sideName.textContent=f(p,'name');sideTitle.textContent=f(p,'title')+' — '+f(p,'location');
+  sideNav.innerHTML=t.nav.map((n,i)=>`<a href="#${ids[i]}">${n}</a>`).join('');
+  sideCta.innerHTML=`<a class="btn-main" target="_blank" href="https://wa.me/${esc(ct.whatsapp)}">${t.wa}</a><a class="btn-ghost" href="${esc(ct.cvUrl)}" download>${t.cv}</a>`;
+  sideNav.querySelectorAll('a').forEach(a=>a.onclick=closeSide);
   app.innerHTML=`
   <div class="hero"><div class="wrap hero-grid"><div>
     <span class="badge">🏆 ${esc(f(C.honors[0]||{},'title'))} ${esc((C.honors[0]||{}).year||'')}</span>
@@ -97,5 +119,9 @@ function render(){
 function zoom(src){lb.querySelector('img').src=src;lb.style.display='grid';}
 lb.onclick=()=>lb.style.display='none';
 langBtn.onclick=()=>{L=L==='ar'?'en':'ar';localStorage.setItem('lang',L);render();};
+function openSide(){sidebar.classList.add('open');overlay.classList.add('open');}
+function closeSide(){sidebar.classList.remove('open');overlay.classList.remove('open');}
+menuBtn.onclick=openSide;closeBtn.onclick=closeSide;overlay.onclick=closeSide;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSide();});
 fetch('/api/content').then(r=>r.json()).then(c=>{C=c;render();}).catch(()=>{app.innerHTML='<div class="wrap" style="padding:60px">تعذر تحميل المحتوى</div>';});
 </script></body></html>
