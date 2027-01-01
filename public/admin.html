@@ -1,0 +1,123 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لوحة تحكم موقع سامح</title><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--brown:#2b1608;--cream:#faf3e7;--sand:#f0e2cc;--caramel:#d97c2b;--muted:#7a6655}
+*{box-sizing:border-box}body{margin:0;font-family:Cairo,system-ui,sans-serif;background:var(--cream);color:#33241a}
+.wrap{max-width:980px;margin:auto;padding:24px 18px 90px}h1{color:var(--brown)}h2{color:var(--brown);margin-top:34px}
+.card{background:#fff;border-radius:18px;padding:22px;box-shadow:0 10px 28px rgba(80,45,10,.10);margin:14px 0}
+label{display:block;font-weight:800;margin:14px 0 5px;font-size:14px}
+input,textarea{width:100%;padding:11px 13px;border:1.5px solid var(--sand);border-radius:11px;font-family:inherit;font-size:15px;background:#fffdf8}
+textarea{min-height:84px;line-height:1.8}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.btn{background:var(--caramel);color:#fff;border:0;border-radius:12px;padding:12px 24px;font-family:inherit;font-weight:900;cursor:pointer;font-size:15px}
+.btn.ghost{background:#fff;color:var(--brown);border:1.5px solid var(--sand)}.btn.danger{background:#b3261e}
+.bar{position:fixed;bottom:0;inset-inline:0;background:rgba(43,22,8,.97);padding:14px;display:flex;gap:12px;justify-content:center;z-index:10}
+.msg{font-weight:800;margin:12px 0}.err{color:#b3261e}.ok{color:#177245}
+.thumb{width:110px;height:110px;object-fit:cover;border-radius:12px;margin-top:8px}
+.login{max-width:440px;margin:8vh auto}.small{color:var(--muted);font-size:13.5px;line-height:1.8}
+@media(max-width:680px){.grid{grid-template-columns:1fr}}
+</style></head><body><div class="wrap" id="app">جارٍ التحميل…</div>
+<script>
+let C=null;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(url,opts){const r=await fetch(url,opts);const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||('HTTP '+r.status));return d;}
+async function init(){
+  const s=await api('/api/auth');
+  if(!s.loggedIn)return loginView(s.setup);
+  C=await api('/api/content');editor();
+}
+function loginView(setup){
+  app.innerHTML=`<div class="card login"><h1>${setup?'إنشاء كلمة سر الإدارة':'تسجيل دخول الإدارة'}</h1>
+  <p class="small">${setup?'دي أول مرة تفتح لوحة التحكم. اختر كلمة سر واحفظها كويس — بيها هتعدّل كل حاجة في الموقع.':'ادخل كلمة سر الإدارة عشان تعدّل الموقع.'}</p>
+  <label>كلمة السر</label><input type="password" id="pw" autocomplete="${setup?'new-password':'current-password'}">
+  ${setup?'<label>تأكيد كلمة السر</label><input type="password" id="pw2" autocomplete="new-password">':''}
+  <div class="msg err" id="msg"></div><button class="btn" style="width:100%" onclick="doLogin(${setup})">${setup?'إنشاء والدخول':'دخول'}</button>
+  <p class="small"><a href="/">الرجوع للموقع</a></p></div>`;
+  pw.focus();
+}
+async function doLogin(setup){
+  try{
+    if(setup&&pw.value!==pw2.value)throw new Error('كلمتا السر مش متطابقتين');
+    await api('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:setup?'setup':'login',password:pw.value})});
+    init();
+  }catch(e){msg.textContent=e.message;}
+}
+const F=(label,path,val,area)=>`<div><label>${label}</label>${area?`<textarea data-path="${path}">${esc(val)}</textarea>`:`<input data-path="${path}" value="${esc(val)}">`}</div>`;
+function imgField(label,path,val){
+  return `<div><label>${label}</label><input data-path="${path}" value="${esc(val)}">
+  <input type="file" accept="image/*,video/*,.pdf" onchange="upload(this,'${path}')">
+  ${/\.(jpg|jpeg|png|webp)$/i.test(val||'')?`<img class="thumb" src="${esc(val)}">`:''}</div>`;
+}
+function listEditor(title,key,fields){
+  return `<h2>${title}</h2>`+C[key].map((it,i)=>`<div class="card"><b>#${i+1}</b>
+    <div class="grid">${fields.map(([label,prop,area])=>prop==='image'||prop==='src'?imgField(label,`${key}.${i}.${prop}`,it[prop]):F(label,`${key}.${i}.${prop}`,it[prop],area)).join('')}</div>
+    <p><button class="btn danger" onclick="removeItem('${key}',${i})">حذف</button></p></div>`).join('')
+    +`<button class="btn ghost" onclick="addItem('${key}')">+ إضافة</button>`;
+}
+function editor(){
+  const p=C.profile,ct=C.contact;
+  app.innerHTML=`<h1>لوحة تحكم موقع سامح</h1><p class="small">عدّل أي حاجة واضغط «حفظ ونشر» تحت، والتعديل هيظهر على الموقع على طول. الصور والفيديوهات لحد 3.5MB للملف.</p>
+  <div class="msg" id="msg"></div>
+  <h2>البيانات الأساسية</h2><div class="card"><div class="grid">
+    ${F('الاسم بالعربي','profile.nameAr',p.nameAr)}${F('الاسم بالإنجليزي','profile.nameEn',p.nameEn)}
+    ${F('المسمى بالعربي','profile.titleAr',p.titleAr)}${F('المسمى بالإنجليزي','profile.titleEn',p.titleEn)}
+    ${F('المكان بالعربي','profile.locationAr',p.locationAr)}${F('المكان بالإنجليزي','profile.locationEn',p.locationEn)}
+    ${F('نبذة قصيرة عربي','profile.taglineAr',p.taglineAr,1)}${F('نبذة قصيرة إنجليزي','profile.taglineEn',p.taglineEn,1)}
+    ${F('عنّي عربي','profile.aboutAr',p.aboutAr,1)}${F('عنّي إنجليزي','profile.aboutEn',p.aboutEn,1)}
+    ${imgField('صورة الصفحة الرئيسية','profile.heroImage',p.heroImage)}
+    ${imgField('صورة قسم عنّي','profile.aboutImage',p.aboutImage)}
+  </div></div>
+  <h2>التواصل والـCV</h2><div class="card"><div class="grid">
+    ${F('واتساب (أرقام بس بكود الدولة)','contact.whatsapp',ct.whatsapp)}${F('رقم الهاتف','contact.phone',ct.phone)}
+    ${F('الإيميل','contact.email',ct.email)}${F('فيسبوك','contact.facebook',ct.facebook)}
+    ${F('LinkedIn','contact.linkedin',ct.linkedin)}${imgField('ملف الـCV (PDF)','contact.cvUrl',ct.cvUrl)}
+  </div></div>
+  <h2>التعليم والمهارات</h2><div class="card">
+    ${F('التعليم واللغات عربي','educationAr',C.educationAr,1)}${F('التعليم واللغات إنجليزي','educationEn',C.educationEn,1)}
+    <label>المهارات عربي (كل مهارة في سطر)</label><textarea id="skillsAr">${esc(C.skillsAr.join('\n'))}</textarea>
+    <label>المهارات إنجليزي (كل مهارة في سطر)</label><textarea id="skillsEn">${esc(C.skillsEn.join('\n'))}</textarea>
+  </div>
+  ${listEditor('أماكن العمل','workplaces',[['الاسم عربي','nameAr'],['الاسم إنجليزي','nameEn'],['الدور عربي','roleAr'],['الدور إنجليزي','roleEn'],['المدينة عربي','cityAr'],['المدينة إنجليزي','cityEn'],['الفترة عربي','periodAr'],['الفترة إنجليزي','periodEn'],['الوصف عربي','descAr',1],['الوصف إنجليزي','descEn',1],['الصورة','image']])}
+  ${listEditor('التكريمات','honors',[['السنة','year'],['العنوان عربي','titleAr'],['العنوان إنجليزي','titleEn'],['الوصف عربي','descAr',1],['الوصف إنجليزي','descEn',1],['الصورة','image']])}
+  ${listEditor('معرض الصور','gallery',[['الصورة','src'],['وصف عربي','captionAr'],['وصف إنجليزي','captionEn']])}
+  ${listEditor('الفيديوهات','videos',[['الفيديو','src'],['العنوان عربي','titleAr'],['العنوان إنجليزي','titleEn']])}
+  <div class="bar"><button class="btn" onclick="save()">حفظ ونشر</button>
+  <a class="btn ghost" href="/" target="_blank">معاينة الموقع</a>
+  <button class="btn ghost" onclick="logout()">خروج</button></div>`;
+}
+function collect(){
+  document.querySelectorAll('[data-path]').forEach(el=>{
+    const parts=el.dataset.path.split('.');let o=C;
+    for(let i=0;i<parts.length-1;i++)o=o[parts[i]];
+    o[parts[parts.length-1]]=el.value;
+  });
+  C.skillsAr=skillsAr.value.split('\n').map(s=>s.trim()).filter(Boolean);
+  C.skillsEn=skillsEn.value.split('\n').map(s=>s.trim()).filter(Boolean);
+}
+const templates={
+  workplaces:{nameAr:'مكان جديد',nameEn:'New workplace',roleAr:'',roleEn:'',cityAr:'',cityEn:'',periodAr:'',periodEn:'',descAr:'',descEn:'',image:'/assets/drink-01.jpg'},
+  honors:{year:'',titleAr:'تكريم جديد',titleEn:'New honor',descAr:'',descEn:'',image:'/assets/cert-2026.jpg'},
+  gallery:{src:'/assets/drink-01.jpg',captionAr:'مشروب من شغلي',captionEn:'Signature drink'},
+  videos:{src:'',titleAr:'فيديو جديد',titleEn:'New video'}
+};
+function addItem(k){collect();C[k].push(structuredClone(templates[k]));editor();window.scrollTo(0,document.body.scrollHeight);}
+function removeItem(k,i){if(!confirm('تحذف العنصر ده؟'))return;collect();C[k].splice(i,1);editor();}
+async function upload(input,path){
+  const file=input.files[0];if(!file)return;
+  if(file.size>3.5*1024*1024){alert('الملف أكبر من 3.5MB، صغّره وحاول تاني');return;}
+  collect();msg.textContent='جارٍ رفع '+file.name+'…';msg.className='msg';
+  try{
+    const dataBase64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(file);});
+    const d=await api('/api/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({filename:file.name,contentType:file.type,dataBase64})});
+    const parts=path.split('.');let o=C;for(let i=0;i<parts.length-1;i++)o=o[parts[i]];o[parts[parts.length-1]]=d.url;
+    editor();msg.textContent='اترفع الملف ✅ اضغط حفظ ونشر عشان يظهر على الموقع';msg.className='msg ok';
+  }catch(e){msg.textContent=e.message;msg.className='msg err';}
+}
+async function save(){
+  try{collect();msg.textContent='جارٍ الحفظ…';msg.className='msg';
+    await api('/api/content',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(C)});
+    msg.textContent='اتحفظ واتنشر ✅';msg.className='msg ok';window.scrollTo(0,0);
+  }catch(e){msg.textContent=e.message;msg.className='msg err';}
+}
+async function logout(){await api('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'logout'})});location.reload();}
+init().catch(e=>{app.innerHTML='<div class="card"><h1>حصلت مشكلة</h1><p>'+esc(e.message)+'</p></div>';});
+</script></body></html>
